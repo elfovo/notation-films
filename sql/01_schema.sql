@@ -1,13 +1,17 @@
 -- =============================================================================
 -- Plateforme de notation de films : schéma physique (MySQL 8.4)
--- ECF TP DWWM, CCP2 n°1 — Eliott Foveau
+-- ECF TP DWWM, CCP2 n°1 et n°2 — Eliott Foveau
 --
 -- Passage du schéma conceptuel au physique :
---   entité Internaute -> table internaute (identifiant : email)
+--   entité Internaute -> table internaute (identifiant : email) ; devoir n°2 : ajout du mot de
+--                        passe haché et du rôle, pour que l'application sache qui agit
 --   entité Film       -> table film       (identifiant : id)
 --   entité Notation   -> table notation   (identifiant : id) ; ses deux liens (1,1)
 --                        vers Internaute et Film deviennent deux clés étrangères NOT NULL.
 -- =============================================================================
+
+-- les scripts sont en UTF-8 : on l'annonce au serveur, quel que soit le client qui les exécute
+SET NAMES utf8mb4;
 
 DROP DATABASE IF EXISTS notation_films;
 
@@ -25,6 +29,10 @@ CREATE TABLE internaute (
   email   VARCHAR(254) NOT NULL,   -- 254 caractères : longueur maximale d'une adresse (RFC 5321)
   nom     VARCHAR(100) NOT NULL,
   prenom  VARCHAR(100) NOT NULL,
+  -- empreinte du mot de passe (password_hash de PHP, bcrypt) : jamais le mot de passe lui-même
+  mot_de_passe  VARCHAR(255) NOT NULL,
+  -- rôle dans l'application : un « admin » (modérateur) peut supprimer toute notation
+  role    ENUM('internaute', 'admin') NOT NULL DEFAULT 'internaute',
   CONSTRAINT pk_internaute PRIMARY KEY (email),
   CONSTRAINT ck_internaute_email CHECK (email LIKE '_%@_%._%'),
   CONSTRAINT ck_internaute_nom CHECK (CHAR_LENGTH(TRIM(nom)) > 0),
@@ -57,7 +65,7 @@ CREATE TABLE notation (
   email_internaute  VARCHAR(254) NOT NULL,   -- cardinalité 1,1 : toute notation a un auteur
   id_film           INT UNSIGNED NOT NULL,   -- cardinalité 1,1 : toute notation porte sur un film
   CONSTRAINT pk_notation PRIMARY KEY (id),
-  CONSTRAINT ck_notation_note CHECK (note BETWEEN 1 AND 10),
+  CONSTRAINT ck_notation_note CHECK (note BETWEEN 0 AND 10),   -- échelle de 0 à 10 (cahier des charges)
   -- un internaute note un film une seule fois (il peut ensuite modifier sa note)
   CONSTRAINT uq_notation_internaute_film UNIQUE (email_internaute, id_film),
   -- toutes les notes d'un film (moyenne, classement) : index sur la clé étrangère id_film

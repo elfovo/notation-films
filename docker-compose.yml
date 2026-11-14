@@ -1,0 +1,52 @@
+# Plateforme de notation de films : base MySQL + application PHP.
+# Lancer : docker compose up -d --build   puis ouvrir http://localhost:8080
+#
+# Les mots de passe ci-dessous sont ceux de l'environnement de TESTS local.
+# En production, ils viendraient d'un gestionnaire de secrets, pas d'un fichier versionné.
+name: notation-films
+
+services:
+  db:
+    image: mysql:8.4
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: RootEcf-2026-local
+    volumes:
+      # les scripts sont exécutés au premier démarrage, dans l'ordre 01, 02, 03
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    ports:
+      # base joignable seulement depuis ce poste (outils d'administration), jamais depuis le réseau
+      - "127.0.0.1:33062:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pRootEcf-2026-local"]
+      interval: 5s
+      retries: 30
+    networks:
+      reseau:
+        ipv4_address: 172.28.0.10
+
+  web:
+    build: ./docker/web
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: notation_films
+      DB_LECTURE_USER: app_lecture
+      DB_LECTURE_PASSWORD: AppLecture-Notation-2026-tests
+      DB_ECRITURE_USER: app_ecriture
+      DB_ECRITURE_PASSWORD: AppEcriture-Notation-2026-tests
+    volumes:
+      - ./app:/var/www/app
+    ports:
+      - "127.0.0.1:8080:80"
+    networks:
+      reseau:
+        ipv4_address: 172.28.0.20
+
+networks:
+  reseau:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

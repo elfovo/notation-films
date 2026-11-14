@@ -5,14 +5,15 @@ le résultat à l'attendu : « accepté » (avec éventuellement une valeur lue)
 (avec le code d'erreur MySQL attendu). Les modifications sont faites dans une transaction
 annulée (ROLLBACK) : la base de tests reste dans son état initial.
 
-Prérequis : le conteneur Docker « ecf-notation-mysql » démarré et les scripts sql/01 à 03 exécutés.
+Prérequis : « docker compose up -d » lancé (les scripts sql/01 à 03 sont exécutés au premier démarrage).
+Les comptes de l'application (app_lecture, app_ecriture) sont testés par PHPUnit, depuis le conteneur web.
 Lancer : python3 tests/tester.py [resultats.json]
 """
 import json
 import subprocess
 import sys
 
-CONTENEUR = 'ecf-notation-mysql'
+CONTENEUR = 'notation-films-db-1'   # conteneur créé par docker-compose.yml
 COMPTES = {
     'root': 'RootEcf-2026-local',
     'admin': 'Adm!n-Notation-2026-tests',
@@ -37,8 +38,11 @@ TESTS = [
     # ---------- Contraintes du schéma physique ----------
     ('Contraintes', 'Note de 11 (au-dessus de 10)', 'admin',
      "INSERT INTO notation (note, email_internaute, id_film) VALUES (11, 'theo.nguyen@example.org', 1);", 'refus', '3819'),
-    ('Contraintes', 'Note de 0 (en dessous de 1)', 'admin',
-     "INSERT INTO notation (note, email_internaute, id_film) VALUES (0, 'theo.nguyen@example.org', 1);", 'refus', '3819'),
+    ('Contraintes', 'Note négative (-1)', 'admin',
+     "INSERT INTO notation (note, email_internaute, id_film) VALUES (-1, 'theo.nguyen@example.org', 1);", 'refus', '1264'),
+    ('Contraintes', 'Note de 0 (bas de l\'échelle) acceptée', 'admin',
+     TRANSAC.format("INSERT INTO notation (note, email_internaute, id_film) VALUES (0, 'theo.nguyen@example.org', 1); "
+                    "SELECT note FROM notation WHERE email_internaute = 'theo.nguyen@example.org';"), 'ok', '0'),
     ('Contraintes', 'Note absente (NULL)', 'admin',
      "INSERT INTO notation (note, email_internaute, id_film) VALUES (NULL, 'theo.nguyen@example.org', 1);", 'refus', '1048'),
     ('Contraintes', 'Note pour un internaute inexistant', 'admin',
@@ -48,11 +52,13 @@ TESTS = [
     ('Contraintes', 'Deuxième note du même internaute pour le même film', 'admin',
      "INSERT INTO notation (note, email_internaute, id_film) VALUES (3, 'lea.martin@example.org', 6);", 'refus', '1062'),
     ('Contraintes', 'Internaute avec un email déjà inscrit', 'admin',
-     "INSERT INTO internaute (email, nom, prenom) VALUES ('lea.martin@example.org', 'Autre', 'Léa');", 'refus', '1062'),
+     "INSERT INTO internaute (email, nom, prenom, mot_de_passe) VALUES ('lea.martin@example.org', 'Autre', 'Léa', 'x');", 'refus', '1062'),
     ('Contraintes', 'Internaute avec un email sans @', 'admin',
-     "INSERT INTO internaute (email, nom, prenom) VALUES ('lea.martin.example.org', 'Martin', 'Léa');", 'refus', '3819'),
+     "INSERT INTO internaute (email, nom, prenom, mot_de_passe) VALUES ('lea.martin.example.org', 'Martin', 'Léa', 'x');", 'refus', '3819'),
     ('Contraintes', 'Internaute sans nom (chaîne vide)', 'admin',
-     "INSERT INTO internaute (email, nom, prenom) VALUES ('vide@example.org', '  ', 'Paul');", 'refus', '3819'),
+     "INSERT INTO internaute (email, nom, prenom, mot_de_passe) VALUES ('vide@example.org', '  ', 'Paul', 'x');", 'refus', '3819'),
+    ('Contraintes', 'Internaute avec un rôle inconnu', 'admin',
+     "INSERT INTO internaute (email, nom, prenom, mot_de_passe, role) VALUES ('role@example.org', 'R', 'R', 'x', 'superadmin');", 'refus', '1265'),
     ('Contraintes', 'Film daté de 1850 (avant le cinéma)', 'admin',
      "INSERT INTO film (titre, annee, genre) VALUES ('Film impossible', 1850, 'Drame');", 'refus', '3819'),
     ('Contraintes', 'Même film (titre et année) saisi deux fois', 'admin',
@@ -70,11 +76,12 @@ TESTS = [
                     "SELECT note FROM notation WHERE email_internaute = 'theo.nguyen@example.org';"), 'ok', '8'),
 
     # ---------- Utilisateur classique : lecture seule ----------
-    ('Droits de user', 'Lire les internautes', 'user', "SELECT COUNT(*) FROM internaute;", 'ok', '12'),
+    ('Droits de user', 'Lire les internautes (nom, prénom, email, rôle)', 'user', "SELECT COUNT(email) FROM internaute;", 'ok', '14'),
+    ('Droits de user', 'Lire les empreintes de mot de passe', 'user', "SELECT mot_de_passe FROM internaute;", 'refus', '1143'),
     ('Droits de user', 'Lire les films', 'user', "SELECT COUNT(*) FROM film;", 'ok', '15'),
-    ('Droits de user', 'Lire les notations', 'user', "SELECT COUNT(*) FROM notation;", 'ok', '41'),
+    ('Droits de user', 'Lire les notations', 'user', "SELECT COUNT(*) FROM notation;", 'ok', '42'),
     ('Droits de user', 'Lire la vue des moyennes', 'user',
-     "SELECT moyenne FROM v_film_moyenne WHERE titre = 'Casablanca';", 'ok', '8.5'),
+     "SELECT moyenne FROM v_film_moyenne WHERE titre = 'Casablanca';", 'ok', '5.7'),
     ('Droits de user', 'Ajouter un film', 'user',
      "INSERT INTO film (titre, annee, genre) VALUES ('Essai', 2020, 'Drame');", 'refus', '1142'),
     ('Droits de user', 'Modifier une note', 'user', "UPDATE notation SET note = 1 WHERE id = 1;", 'refus', '1142'),
@@ -89,13 +96,13 @@ TESTS = [
 
     # ---------- Administrateur ----------
     ('Droits de admin', 'Lire toutes les tables', 'admin',
-     "SELECT (SELECT COUNT(*) FROM internaute) + (SELECT COUNT(*) FROM film) + (SELECT COUNT(*) FROM notation);", 'ok', '68'),
+     "SELECT (SELECT COUNT(*) FROM internaute) + (SELECT COUNT(*) FROM film) + (SELECT COUNT(*) FROM notation);", 'ok', '71'),
     ('Droits de admin', 'Ajouter un film', 'admin',
      TRANSAC.format("INSERT INTO film (titre, annee, genre) VALUES ('Essai', 2020, 'Drame'); SELECT COUNT(*) FROM film;"), 'ok', '16'),
     ('Droits de admin', 'Modifier une note', 'admin',
      TRANSAC.format("UPDATE notation SET note = 2 WHERE id = 1; SELECT note FROM notation WHERE id = 1;"), 'ok', '2'),
     ('Droits de admin', 'Supprimer une note', 'admin',
-     TRANSAC.format("DELETE FROM notation WHERE id = 1; SELECT COUNT(*) FROM notation;"), 'ok', '40'),
+     TRANSAC.format("DELETE FROM notation WHERE id = 1; SELECT COUNT(*) FROM notation;"), 'ok', '41'),
     ('Droits de admin', 'Créer, modifier, renommer puis supprimer un compte', 'admin',
      "CREATE USER 'moderateur'@'localhost' IDENTIFIED BY 'Moderateur-2026-tests'; "
      "ALTER USER 'moderateur'@'localhost' IDENTIFIED BY 'Moderateur-2026-change'; "

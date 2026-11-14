@@ -1,24 +1,36 @@
 -- =============================================================================
 -- Jeu de données fictives pour les tests
 -- Internautes inventés (domaine example.org, réservé aux exemples : aucune vraie adresse)
+--
+-- Mots de passe de démonstration (stockés uniquement sous forme d'empreinte bcrypt) :
+--   lea.martin@example.org   Lea-Demo-2026
+--   marc.dubois@example.org  Marc-Demo-2026
+--   moderation@example.org   Moderation-Demo-2026   (rôle admin dans l'application)
+--   tous les autres          Demo-Notation-2026
 -- =============================================================================
+
+-- les scripts sont en UTF-8 : on l'annonce au serveur, quel que soit le client qui les exécute
+SET NAMES utf8mb4;
 USE notation_films;
 
 START TRANSACTION;
 
-INSERT INTO internaute (email, nom, prenom) VALUES
-  ('lea.martin@example.org',      'Martin',     'Léa'),
-  ('marc.dubois@example.org',     'Dubois',     'Marc'),
-  ('ines.bernard@example.org',    'Bernard',    'Inès'),
-  ('hugo.petit@example.org',      'Petit',      'Hugo'),
-  ('chloe.durand@example.org',    'Durand',     'Chloé'),
-  ('yanis.leroy@example.org',     'Leroy',      'Yanis'),
-  ('manon.moreau@example.org',    'Moreau',     'Manon'),
-  ('noah.simon@example.org',      'Simon',      'Noah'),
-  ('jeanne.laurent@example.org',  'Laurent',    'Jeanne'),
-  ('karim.haddad@example.org',    'Haddad',     'Karim'),
-  ('anne-sophie.roux@example.org','Roux',       'Anne-Sophie'),
-  ('theo.nguyen@example.org',     'Nguyen',     'Théo');   -- inscrit, n'a encore rien noté
+INSERT INTO internaute (email, nom, prenom, mot_de_passe, role) VALUES
+  ('lea.martin@example.org', 'Martin', 'Léa', '$2y$10$8qsnqXXas4z6CHulTdZjvuH2UvtDTCZpjTiNvfd9AehMF5hEMlGhS', 'internaute'),
+  ('marc.dubois@example.org', 'Dubois', 'Marc', '$2y$10$CW/T.cp3cs9.98lfpW29SO98dBvOvfXRRIf.2HQ8qVnD14//mEuty', 'internaute'),
+  ('ines.bernard@example.org', 'Bernard', 'Inès', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('hugo.petit@example.org', 'Petit', 'Hugo', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('chloe.durand@example.org', 'Durand', 'Chloé', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('yanis.leroy@example.org', 'Leroy', 'Yanis', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('manon.moreau@example.org', 'Moreau', 'Manon', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('noah.simon@example.org', 'Simon', 'Noah', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('jeanne.laurent@example.org', 'Laurent', 'Jeanne', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('karim.haddad@example.org', 'Haddad', 'Karim', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('anne-sophie.roux@example.org', 'Roux', 'Anne-Sophie', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('theo.nguyen@example.org', 'Nguyen', 'Théo', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute'),
+  ('moderation@example.org', 'Modération', 'Équipe', '$2y$10$8veZmlGXX40NiB1E5OoejuGNRRsbALN9Y2/wvh9yXJGjiecyU7pGK', 'admin'),
+  -- prénom piégé : sert à vérifier que l'application échappe tout ce qu'elle affiche (XSS)
+  ('test.xss@example.org', 'Xss', '<script>alert(1)</script>', '$2y$10$ItjyFjb3RI/9kdqK.EeXleOrLD3bfABSdyZFLikIPqxnDzkfQhRlO', 'internaute');   -- inscrit, n'a encore rien noté
 
 INSERT INTO film (titre, annee, genre) VALUES
   ('L''Arrivée d''un train en gare de La Ciotat', 1896, 'Documentaire'),
@@ -56,6 +68,7 @@ INSERT INTO notation (note, email_internaute, id_film) VALUES
   (7,  'jeanne.laurent@example.org', 1), (10, 'jeanne.laurent@example.org', 6), (9, 'jeanne.laurent@example.org', 13),
   (8,  'karim.haddad@example.org', 10), (7, 'karim.haddad@example.org', 12), (9, 'karim.haddad@example.org', 13),
   (5,  'karim.haddad@example.org', 7),
-  (10, 'anne-sophie.roux@example.org', 4), (8, 'anne-sophie.roux@example.org', 11), (1, 'anne-sophie.roux@example.org', 14);
+  (10, 'anne-sophie.roux@example.org', 4), (8, 'anne-sophie.roux@example.org', 11), (1, 'anne-sophie.roux@example.org', 14),
+  (0,  'test.xss@example.org', 3);   -- note minimale de l'échelle
 
 COMMIT;

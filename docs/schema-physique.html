@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><title>Schéma physique — notation_films</title>
 <style>
   body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #fff; color: #1c1c1c; }
-  .planche { position: relative; width: 1500px; height: 520px; }
+  .planche { position: relative; width: 1500px; height: 600px; }
   h1 { position: absolute; left: 40px; top: 18px; margin: 0; font-size: 22px; }
   .sous { position: absolute; left: 40px; top: 52px; font-size: 14px; color: #4a4a4a; }
   .table { position: absolute; width: 400px; border: 2px solid #1f5c3f; border-radius: 8px; overflow: hidden; background: #fff; }
@@ -13,6 +13,7 @@
   .cle { font-size: 11px; font-weight: 700; }
   .pk { color: #b45309; } .fk { color: #1d4ed8; }
   .pkrow code { font-weight: 700; text-decoration: underline; }
+  .nouveau { background: #fff7e6; }
   .contr { padding: 8px 14px; border-top: 2px solid #dddad3; background: #f4f3ef; font-size: 12px; line-height: 1.5; color: #333; font-family: Menlo, Consolas, monospace; }
   .legende { position: absolute; left: 40px; bottom: 16px; font-size: 13px; color: #4a4a4a; }
   svg { position: absolute; left: 0; top: 0; }
@@ -27,7 +28,9 @@
     <div class="col pkrow"><span class="cle pk">PK</span><code>email</code><span class="type">VARCHAR(254)</span></div>
     <div class="col"><span class="cle"></span><code>nom</code><span class="type">VARCHAR(100) NN</span></div>
     <div class="col"><span class="cle"></span><code>prenom</code><span class="type">VARCHAR(100) NN</span></div>
-    <div class="contr">CHECK email LIKE '_%@_%._%'<br>CHECK nom, prenom non vides</div>
+    <div class="col nouveau"><span class="cle"></span><code>mot_de_passe</code><span class="type">VARCHAR(255) NN</span></div>
+    <div class="col nouveau"><span class="cle"></span><code>role</code><span class="type">ENUM(internaute, admin)</span></div>
+    <div class="contr">CHECK email LIKE '_%@_%._%'<br>CHECK nom, prenom non vides<br>mot_de_passe : empreinte bcrypt<br>role par défaut : 'internaute'</div>
   </div>
 
   <div class="table" style="left:550px; top:110px">
@@ -36,7 +39,7 @@
     <div class="col"><span class="cle"></span><code>note</code><span class="type">TINYINT UNSIGNED NN</span></div>
     <div class="col"><span class="cle fk">FK</span><code>email_internaute</code><span class="type">VARCHAR(254) NN</span></div>
     <div class="col"><span class="cle fk">FK</span><code>id_film</code><span class="type">INT UNSIGNED NN</span></div>
-    <div class="contr">CHECK note BETWEEN 1 AND 10<br>UNIQUE (email_internaute, id_film)<br>INDEX ix_notation_film (id_film)</div>
+    <div class="contr">CHECK note BETWEEN 0 AND 10<br>UNIQUE (email_internaute, id_film)<br>INDEX ix_notation_film (id_film)</div>
   </div>
 
   <div class="table" style="left:1060px; top:110px">
@@ -48,24 +51,24 @@
     <div class="contr">CHECK annee BETWEEN 1888 AND 2100<br>UNIQUE (titre, annee)<br>INDEX ix_film_genre (genre)</div>
   </div>
 
-  <svg width="1500" height="520" viewBox="0 0 1500 520">
+  <svg width="1500" height="600" viewBox="0 0 1500 600">
     <!-- internaute.email (1) -> notation.email_internaute (0..N) -->
     <path d="M440 169 C 495 169, 495 231, 550 231" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
     <path d="M452 160 v18 M460 160 v18" stroke="#1d4ed8" stroke-width="2.5"/>
     <path d="M534 231 L550 221 M534 231 L550 231 M534 231 L550 241" stroke="#1d4ed8" stroke-width="2.5" fill="none"/>
     <text class="lbl" x="448" y="152">1</text>
     <text class="lbl" x="508" y="258">0..N</text>
-    <text x="425" y="392" font-size="12.5" fill="#1d4ed8">ON UPDATE CASCADE</text>
-    <text x="425" y="408" font-size="12.5" fill="#1d4ed8">ON DELETE CASCADE</text>
+    <text x="445" y="432" font-size="12.5" fill="#1d4ed8">ON UPDATE CASCADE</text>
+    <text x="445" y="448" font-size="12.5" fill="#1d4ed8">ON DELETE CASCADE</text>
     <!-- film.id (1) -> notation.id_film (0..N) -->
     <path d="M1060 169 C 1005 169, 1005 262, 952 262" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
     <path d="M1048 160 v18 M1040 160 v18" stroke="#1d4ed8" stroke-width="2.5"/>
     <path d="M968 262 L952 252 M968 262 L952 262 M968 262 L952 272" stroke="#1d4ed8" stroke-width="2.5" fill="none"/>
     <text class="lbl" x="1046" y="152">1</text>
     <text class="lbl" x="962" y="290">0..N</text>
-    <text x="940" y="392" font-size="12.5" fill="#1d4ed8">ON UPDATE CASCADE</text>
-    <text x="940" y="408" font-size="12.5" fill="#1d4ed8">ON DELETE RESTRICT</text>
+    <text x="940" y="432" font-size="12.5" fill="#1d4ed8">ON UPDATE CASCADE</text>
+    <text x="940" y="448" font-size="12.5" fill="#1d4ed8">ON DELETE RESTRICT</text>
   </svg>
-  <div class="legende">PK clé primaire · FK clé étrangère · NN NOT NULL · AI AUTO_INCREMENT · double trait = côté « un », patte d'oie = côté « plusieurs ». Vue : v_film_moyenne (moyenne et nombre de notes par film, SQL SECURITY INVOKER).</div>
+  <div class="legende">PK clé primaire · FK clé étrangère · NN NOT NULL · AI AUTO_INCREMENT · double trait = côté « un », patte d'oie = côté « plusieurs ». Vue : v_film_moyenne (SQL SECURITY INVOKER). Fond orangé : colonnes ajoutées au devoir n°2 pour la connexion.</div>
 </div>
 </body></html>
