@@ -1,0 +1,17 @@
+# Réglages MySQL de production (installé par deployer.sh)
+[mysqld]
+# la base n'est joignable que depuis le serveur lui-même
+bind-address = 127.0.0.1
+mysqlx-bind-address = 127.0.0.1
+# pas de lecture de fichiers locaux via LOAD DATA (vecteur d'exfiltration)
+local_infile = 0
+# encodage par défaut
+character-set-server = utf8mb4
+collation-server = utf8mb4_0900_ai_ci
+# repérer les requêtes lentes (qualité, éco-conception : une requête lente consomme du CPU)
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/requetes-lentes.log
+long_query_time = 1
+# petit serveur : mémoire de cache proportionnée à la base (quelques Mo)
+innodb_buffer_pool_size = 128M
+max_connections = 50

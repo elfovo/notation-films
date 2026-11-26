@@ -6,6 +6,7 @@ Devoirs ECF TP DWWM, CCP2 — Eliott Foveau. Chaque devoir correspond à un comm
 |---|---|---|
 | CCP2 n°1 — Base de données | `ccp2-devoir-1` | Schéma physique, données de test, comptes `admin` et `user` |
 | CCP2 n°2 — Application PHP | `ccp2-devoir-2` | CRUD des notations en PHP (PDO), connexion des internautes, sécurité, tests |
+| CCP2 n°3 — Déploiement | `ccp2-devoir-3` | Script de mise en production sur Ubuntu 24.04, contrôles automatiques, sécurité |
 
 ![Schéma physique](docs/schema-physique.png)
 
@@ -25,6 +26,22 @@ Puis ouvrir http://localhost:8080. Comptes de démonstration (base de **tests** 
 | lea.martin@example.org | Lea-Demo-2026 | internaute |
 | theo.nguyen@example.org | Demo-Notation-2026 | internaute (aucune note au départ) |
 | moderation@example.org | Moderation-Demo-2026 | admin (peut supprimer toute notation) |
+
+## Déployer en production (Ubuntu Server 24.04 LTS)
+
+Sur un serveur neuf, en root :
+
+```
+curl -fsSLO https://raw.githubusercontent.com/elfovo/notation-films/main/deploiement/deployer.sh
+chmod 750 deployer.sh
+sudo ./deployer.sh --version ccp2-devoir-3 --domaine notation.exemple.fr --https admin@exemple.fr
+```
+
+Le script installe Apache, PHP-FPM et MySQL, clone le dépôt, installe les dépendances, génère les mots de
+passe MySQL (rangés dans `/etc/notation-films/secrets.env`, lisible par root seul, jamais affichés), crée la
+base et les comptes, configure le serveur, bascule sur la nouvelle version et lance
+`deploiement/verifier.sh` (27 contrôles) ; en cas d'échec, il revient à la version précédente.
+Options : `--donnees-test` (serveur de recette), `--retour-arriere`.
 
 ## Lancer les tests
 
